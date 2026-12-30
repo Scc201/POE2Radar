@@ -10,6 +10,10 @@ namespace POE2Radar.Overlay.Config;
 /// </summary>
 public sealed class RadarSettings
 {
+    // Dashboard language: "en" (English) or "zh" (Simplified Chinese).
+    // Kept in the shared settings file so the choice survives browser/app restarts.
+    public string Language { get; set; } = "en";
+
     // ── Feature flags (reserved for later phases; no behavior wired yet). ──
     public bool HideJunk { get; set; } = false;
     public bool ShowPath { get; set; } = false;
@@ -269,6 +273,7 @@ public sealed class RadarSettings
 
             var json = File.ReadAllText(FilePath);
             var loaded = JsonSerializer.Deserialize<RadarSettings>(json, Json) ?? new RadarSettings();
+            loaded.Language = string.Equals(loaded.Language, "zh", StringComparison.OrdinalIgnoreCase) ? "zh" : "en";
             loaded.Expedition ??= new ExpeditionSettings();
             loaded.AutoRadar ??= new AutoRadarSettings();
             loaded.StashValue = (loaded.StashValue ?? new StashValueSettings()).Sanitized();

@@ -80,7 +80,8 @@ quality-of-life feature.
 - **Web dashboard** (`http://localhost:7777`, or **F12** in-game) — a local control panel: a
   searchable list of every entity/landmark you can click to navigate to, plus settings tabs (radar
   display + icon styling, monster HP bars, atlas tracking, loot-value pricing/league, monster-mod
-  rules, auto-flask tuning). Served same-origin only; setting/navigation writes are loopback-gated.
+  rules, auto-flask tuning). The dashboard has a persistent English/简体中文 language toggle in the
+  header. Served same-origin only; setting/navigation writes are loopback-gated.
   Read endpoints: `GET /state`, `/entities`, `/landmarks`, `/api/icons`.
 
 ## Download (no build required)

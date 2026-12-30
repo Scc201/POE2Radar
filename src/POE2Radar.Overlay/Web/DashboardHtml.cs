@@ -362,6 +362,7 @@ internal static class DashboardHtml
     <div class="hgap"></div>
     <div class="area-chip" id="areaChip">— <b>·</b></div>
     <div class="conn" id="conn"><span class="dot"></span><span id="connTxt">offline</span></div>
+    <button class="chip" id="languageToggle" type="button" title="Switch to Chinese">中文</button>
   </header>
 
   <div class="body">
@@ -899,6 +900,121 @@ let state=null, zone=null;
 let activeTab='filters';
 let atlasData=null, atlasView='region', atlasSel=new Set(), atlasHl=null, atlasNav=null, atlasArrow=null, atlasHlSelOnly=false, atlasGroup='all';
 
+/* ── dashboard language ──
+   The dashboard is intentionally self-contained, so translations live here instead of requiring
+   another asset or a network request. Text nodes and common dynamic labels are translated from their
+   original English value; the observer also catches rows rebuilt by the polling/render functions. */
+const ZH = Object.freeze({
+  '⬆ Update available':'⬆ 有新版本', 'Download →':'下载 →', offline:'离线', live:'在线',
+  Life:'生命', 'Energy Shield':'能量护盾', Mana:'魔力', Zone:'区域', Area:'区域', 'Area code':'区域代码',
+  'Act / Level':'章节 / 等级', 'Map open':'地图已打开', 'Auto-flask':'自动药剂', Census:'统计',
+  Entities:'实体', 'Points of Int.':'兴趣点', Monsters:'怪物', Landmarks:'地标', 'Monolith Rewards':'巨石奖励',
+  Rules:'规则', Atlas:'Atlas', Expedition:'远征', 'Item Value':'物品价值', Settings:'设置',
+  'Display Rules':'显示规则', '· one ordered ruleset — first match wins':'· 有序规则集 — 首个匹配项生效',
+  'The single source of truth for how every entity draws. Each entity is matched':'所有实体绘制方式的唯一来源。每个实体按',
+  'top–to–bottom':'从上到下', 'first enabled rule that matches':'首个启用且匹配的规则',
+  'decides everything — its icon & color, whether it’s hidden, whether it shows an HP bar, and whether it’s auto-pathed. Reorder with ▲/▼ to change precedence. A rule matches on any mix of':'决定图标和颜色、是否隐藏、是否显示生命条以及是否自动导航。使用 ▲/▼ 调整优先级。规则可以组合匹配：',
+  'type, metadata terms, monster mods (auras/buffs), rarity, reaction, life, chest/POI/encounter state':'类型、元数据、怪物词缀（光环/增益）、稀有度、敌我反应、生命值、箱子/兴趣点/遭遇状态',
+  '; a blank condition means “any”. No more conflicting filters — if two rules could match, the higher one wins.':'；空条件表示“任意”。规则冲突时，高优先级规则生效。',
+  '+ Add from game data…':'+ 从游戏数据添加…', '+ Add blank rule':'+ 添加空白规则', Hidden:'隐藏',
+  '· cull entirely from radar, list & nav':'· 从雷达、列表和导航中完全剔除',
+  'A stronger cut than a Hide rule: entities whose metadata contains a pattern (or matches a':'比隐藏规则更彻底：元数据包含指定模式（或匹配',
+  'glob) are removed':'通配符）的实体会从所有位置移除', everywhere:'所有位置',
+  '— overlay, entity list, and navigation — before the display rules even run.':'— 覆盖层、实体列表和导航，并且不会进入显示规则。',
+  '+ Hide':'+ 隐藏', '✓ saved to config':'✓ 已保存到配置', 'Landmarks · curated map labels — view, fix, share':'地标 · 整理后的地图标签 — 查看、修正、分享',
+  'The built-in “known” map features (boss arenas, exits, loot, waypoints…), labelled per area. Rename a wrong label, add your own, or hide a bad entry.':'内置的已知地图特征（Boss 区域、出口、战利品、传送点等），按区域显示。可以重命名、添加或隐藏标签。',
+  Export:'导出', Import:'导入', 'This area only':'仅当前区域', 'Import…':'导入…', '+ Add':'+ 添加',
+  '↻ Refresh':'↻ 刷新', 'Open the Atlas in-game, then':'在游戏中打开 Atlas，然后点击',
+  'Each row is a map type or rolled content read from memory.':'每一行是从内存读取的地图类型或内容。',
+  '☑ Highlight':'☑ 高亮', '⇢ Nav':'⇢ 导航', '➤ Arrow':'➤ 箭头', 'Quick set:':'快速设置：',
+  Castles:'城堡', Outposts:'前哨站', '★ Citadels':'★ 城塞', '☠ Deadly Boss':'☠ 致命 Boss', Bosses:'Boss', Towers:'高塔',
+  Uniques:'传奇', 'Hide completed':'隐藏已完成', 'Hide accessible':'隐藏可进入', 'Content icons':'内容图标',
+  'Icon size':'图标大小', 'Arrow spacing':'箭头间距', All:'全部', Kind:'种类', Type:'类型', Content:'内容', Map:'地图',
+  'Active only':'仅活动项', 'Clear all':'全部清除', 'Open the Atlas in-game + Refresh to list filters.':'在游戏中打开 Atlas 并点击刷新以列出筛选项。',
+  'Map colour groups':'地图颜色组', 'recolour a whole category at once (Citadels, Halls, Uniques…)':'一次为整个类别重新着色（城塞、大厅、传奇等）', '+ Add group':'+ 添加分组',
+  'Expedition Explosive Planner':'远征炸药规划器', 'no encounter':'没有遭遇', '▶ Start Search':'▶ 开始搜索', '■ Stop':'■ 停止', '✕ Clear':'✕ 清除',
+  'Detected Remnants in Area':'当前区域发现的遗物', 'Bricking / Danger Remnants':'致命 / 危险遗物',
+  'Overlay & Explosives':'覆盖层与炸药', 'Enable Expedition overlay':'启用远征覆盖层', 'Planned explosive circles':'计划炸药圈',
+  'Placed explosive circles':'已放置炸药圈', 'Merge overlapping circles':'合并重叠圆圈', 'Pathing in 3D world':'3D 世界路径',
+  'Pathing on large map':'大地图路径', 'Red X on bricking remnants':'在致命遗物上显示红 X', 'Calculate path hotkey':'计算路径快捷键',
+  'None':'无', 'Explosives override':'炸药数量覆盖', 'Radius override (grid)':'半径覆盖（网格）', 'Range override (grid)':'范围覆盖（网格）',
+  'Search time (seconds)':'搜索时间（秒）', 'Search threads':'搜索线程', 'Target Weights':'目标权重', 'Reset Defaults':'恢复默认',
+  'Remnant Upside Modifiers':'遗物增益修正', 'Radar Display':'雷达显示', 'Show terrain':'显示地形', 'Distant entities':'远处实体',
+  'Remember Abyss markers':'记住深渊标记', 'Room landmarks':'房间地标', 'Community landmarks':'社区地标', 'Auto-select community targets':'自动选择社区目标',
+  'Clean objective markers':'清理目标标记', 'Battlefield advisor':'战场顾问', 'Reserve siege slot':'保留攻城位置', 'Trial of the Sekhemas':'塞赫玛试炼',
+  'Sekhemas room preference':'塞赫玛房间偏好', Balanced:'均衡', 'Preserve honour':'保留荣誉', Rewards:'奖励', 'No-hit':'无伤',
+  'Show player blip':'显示玩家标记', 'Always show overlay':'始终显示覆盖层', 'Hide junk entities':'隐藏杂项实体', 'Navigation paths':'导航路径',
+  'Partial navigation routes':'允许部分导航路径', 'Curated landmark names':'使用整理后的地标名称', 'Overlay FPS cap':'覆盖层帧率上限',
+  'Campaign Auto-Radar':'剧情自动雷达', 'Automatic routes':'自动路线', 'Exits & entrances':'出口与入口', Waypoints:'传送点', Checkpoints:'检查点',
+  'Campaign rewards':'剧情奖励', Mechanics:'机制', 'Monster HP Bars':'怪物生命条', '· by rarity':'· 按稀有度', On:'启用', Rarity:'稀有度', Width:'宽度', Border:'边框', Thick:'厚度',
+  Normal:'普通', Magic:'魔法', Rare:'稀有', Unique:'传奇', Height:'高度', 'Offset X':'X 偏移', 'Offset Y':'Y 偏移', Terrain:'地形', '· walkable overlay':'· 可行走区域覆盖层',
+  'Interior fill':'内部填充', 'Wall edge':'墙体边缘', 'Map Calibration':'地图校准', 'Scale multiplier':'缩放倍数', 'Auto-Flask':'自动药剂',
+  'Life flask triggers on':'生命药剂触发条件', 'Health %':'生命 %', 'Energy Shield %':'能量护盾 %', 'Either (HP or ES)':'任意（生命或护盾）',
+  'Life threshold %':'生命阈值 %', 'ES threshold %':'护盾阈值 %', 'Mana threshold %':'魔力阈值 %', 'Life flask key':'生命药剂键', 'Mana flask key':'魔力药剂键',
+  'Life cooldown':'生命药剂冷却', 'Mana cooldown':'魔力药剂冷却', 'General Pricing':'通用估价', '· poe.ninja':'· poe.ninja', 'Price league':'估价联赛',
+  'Low-listing warning':'低挂单警告', 'Pricing status:':'估价状态：', 'Ground Loot':'地面战利品', 'Show ground loot value':'显示地面战利品价值',
+  'Currency':'货币', Forgemarks:'锻造印记', Runes:'符文', 'Soul Cores':'灵魂核心', 'Uncut Gems':'未切宝石', Essences:'精华', Fragments:'碎片', Tablets:'图鉴', Delirium:'裂隙', Idols:'图腾', Abyss:'深渊', Ritual:'仪式', Breach:'裂痕',
+  'Uniques min':'传奇最低值', 'Currency min':'货币最低值', 'Other min':'其他最低值', 'Highlight threshold':'高亮阈值', 'Currency-relative price colours':'按货币比例着色',
+  'Vendor & stash highlights':'商店与仓库高亮', 'Enable item highlights':'启用物品高亮', Vendor:'商店', Stash:'仓库', '+ Add highlight rule':'+ 添加高亮规则',
+  'Rare gear build fit':'稀有装备构筑适配', 'Show build fit on hover':'悬停时显示构筑适配', 'Candidate score':'候选评分', 'Minimum item level':'最低物品等级',
+  'On Hover':'悬停时', 'Show item value on hover':'悬停时显示物品价值', 'Gear inspection':'装备检查', 'Stash & Inventory Value':'仓库与背包价值', Enabled:'已启用',
+  'Value on each item':'显示每件物品价值', 'Totals and top items':'总值与高价值物品', 'Include inventory':'包含背包', 'Top items':'高价值物品数量',
+  'Currency Exchange':'货币交易', '· Kalguur market':'· 卡尔古尔市场', 'Max rows':'最大行数',
+  'Loading…':'加载中…', 'No live nodes (open the Atlas in-game, then Refresh).':'没有实时节点（请在游戏中打开 Atlas 后刷新）。',
+  'No filters yet (open the Atlas + Refresh).':'还没有筛选项（请打开 Atlas 并刷新）。', 'No active rules — click a row or a Quick set.':'没有活动规则 — 点击一行或快速设置。',
+  'no priced rewards':'没有已估价奖励', collected:'已领取', 'in game':'游戏中', 'town/menu':'城镇/菜单', yes:'是', no:'否'
+});
+let language='en';
+const originalText = new WeakMap(), expectedText = new WeakMap(), originalAttrs = new WeakMap();
+const translateString = value => {
+  if(value == null) return value;
+  const lead=(value.match(/^\s*/)||[''])[0], trail=(value.match(/\s*$/)||[''])[0];
+  const core=value.slice(lead.length, value.length-trail.length);
+  if(!core) return value;
+  if(language==='en') return value;
+  if(ZH[core]) return lead+ZH[core]+trail;
+  let out=core;
+  Object.keys(ZH).filter(k=>k.length>7 && k.includes(' ')).sort((a,b)=>b.length-a.length).forEach(k=>{ if(out.includes(k)) out=out.split(k).join(ZH[k]); });
+  return lead+out+trail;
+};
+function localizeTextNode(node){
+  if(node.parentElement?.closest('#languageToggle')) return;
+  if(!originalText.has(node)) originalText.set(node,node.nodeValue||'');
+  const source=originalText.get(node)||'';
+  const next=language==='en'?source:translateString(source);
+  if(node.nodeValue!==next){ expectedText.set(node,next); node.nodeValue=next; }
+}
+function localize(root=document){
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  let node; while((node=walker.nextNode())) if(!node.parentElement?.closest('script,style')) localizeTextNode(node);
+  (root.querySelectorAll?root.querySelectorAll('[placeholder],[title],[aria-label]'):[]).forEach(el=>{
+    if(el.id==='languageToggle') return;
+    let attrs=originalAttrs.get(el); if(!attrs){ attrs=new Map(); originalAttrs.set(el,attrs); }
+    ['placeholder','title','aria-label'].forEach(a=>{ if(!el.hasAttribute(a)) return; if(!attrs.has(a)) attrs.set(a,el.getAttribute(a)||''); const src=attrs.get(a)||''; el.setAttribute(a,language==='en'?src:translateString(src)); });
+  });
+  document.documentElement.lang=language==='zh'?'zh-CN':'en';
+}
+function setLanguage(next,persist=true){
+  language=next==='zh'?'zh':'en';
+  const b=$('#languageToggle'); if(b){ b.textContent=language==='zh'?'English':'中文'; b.title=language==='zh'?'切换为英文':'Switch to Chinese'; }
+  document.title=language==='zh'?'POE2Radar — 控制台':'POE2Radar — Console';
+  localize();
+  if(persist) saveSetting('language',language);
+}
+const languageObserver=new MutationObserver(records=>{
+  for(const r of records){
+    if(r.type==='characterData'){
+      if(expectedText.get(r.target)===r.target.nodeValue){ expectedText.delete(r.target); continue; }
+      originalText.set(r.target,r.target.nodeValue||''); localizeTextNode(r.target);
+    } else for(const n of r.addedNodes){
+      if(n.nodeType===1) localize(n);
+      else if(n.nodeType===3 && !n.parentElement?.closest('script,style')) localizeTextNode(n);
+    }
+  }
+});
+languageObserver.observe(document.body,{subtree:true,childList:true,characterData:true});
+$('#languageToggle')?.addEventListener('click',()=>setLanguage(language==='zh'?'en':'zh'));
+
 /* ── tabs ── */
 $$('.tab').forEach(t=>t.onclick=()=>{
   activeTab=t.dataset.tab;
@@ -932,6 +1048,7 @@ async function tick(){
 async function loadSettings(){
   try{
     const s = await getJSON('/api/settings');
+    setLanguage(s.language || language, false);
     $$('[data-set]').forEach(el=>{
       const k=el.dataset.set;
       if(el.type==='checkbox') el.checked=!!s[k];

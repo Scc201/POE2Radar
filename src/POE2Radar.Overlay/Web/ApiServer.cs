@@ -539,6 +539,7 @@ public sealed class ApiServer : IDisposable
     /// </summary>
     private object ReadSettings() => new
     {
+        language = _settings.Language,
         hideJunk = _settings.HideJunk,
         showPath = _settings.ShowPath,
         alwaysShowOverlay = _settings.AlwaysShowOverlay,
@@ -609,6 +610,10 @@ public sealed class ApiServer : IDisposable
         {
             switch (p.Name)
             {
+                case "language" when p.Value.ValueKind == JsonValueKind.String:
+                    _settings.Language = string.Equals(p.Value.GetString(), "zh", StringComparison.OrdinalIgnoreCase) ? "zh" : "en";
+                    applied.Add(p.Name);
+                    break;
                 case "hideJunk" when TryBool(p.Value, out var b): _settings.HideJunk = b; applied.Add(p.Name); break;
                 case "showPath" when TryBool(p.Value, out var b): _settings.ShowPath = b; applied.Add(p.Name); break;
                 case "alwaysShowOverlay" when TryBool(p.Value, out var b): _settings.AlwaysShowOverlay = b; applied.Add(p.Name); break;
