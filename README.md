@@ -1,161 +1,78 @@
 # POE2Radar
 
-An external, mostly read-only **map/radar overlay for Path of Exile 2**.
+一个面向《Path of Exile 2》的外部、以只读为主的**地图/雷达覆盖层**。
 
-It attaches to the PoE2 client, reads game state directly out of process memory (no injection, no
-hooks), and draws a terrain + entity overlay on top of the game's map — plus an optional auto-flask
-quality-of-life feature.
+程序附加到 PoE2 客户端，直接从目标进程内存读取游戏状态（不注入、不挂钩），在游戏地图上绘制地形和实体覆盖层，并提供可选的自动喝药功能。
 
-> ⚠️ **Use at your own risk.** This reads another process's memory and can send keystrokes to the
-> game. Automating input may violate Path of Exile's Terms of Service and could put your account at
-> risk. This is a personal/educational tool — you are responsible for how you use it.
+> ⚠️ **使用风险由你自行承担。** 本程序会读取其他进程的内存，并且可以向游戏发送按键。自动化输入可能违反《Path of Exile》的服务条款，也可能导致账号风险。本项目仅供个人使用和学习研究，使用责任由你自行承担。
 
-## Features
+## 功能
 
-- **Map overlay** — when the in-game map is open, draws the walkable-terrain mask + entity dots,
-  projected player-centered onto the game's map.
-- **Entity radar** — alive enemies (red), NPCs, chests, area transitions, other players, and
-  **POIs** (anything the game flags with a minimap icon) shown with a ring. Optional world-space
-  **HP bars** over monsters. Enable **Distant entities** in Settings to experiment with the
-  sleeping entity map for far monsters, chests and Abyss markers.
-  **Remember Abyss markers** retains observed locations and completion for the current area.
-- **Tile landmarks** — static features pulled from terrain tile data (boss arenas, area
-  transitions, …), shown the moment you enter an area, with community-curated friendly names.
-  Campaign coverage includes Acts 5–6 using data extracted from the installed game, with precise
-  tile anchors, batched terrain reads and live minimap-icon matching.
-  Optional **Room landmarks** uses AreaGraph room geometry for additional campaign targets.
-  **Community landmarks** adds area-scoped tile aliases and live entity targets, with optional
-  auto-selection on area entry. **Partial navigation routes** guide to the nearest reachable cell.
-  Static markers snap to nearby walkable terrain, confirmed room targets take precedence over
-  decorative alternatives, and objective markers update as their matching live entities are discovered or completed.
-- **Atlas overlay** — highlights maps and content, including Deadly Map Boss, Citadels and
-  Conquerors castles, usable Recruitment Outposts and the player hideout. Routes start from
-  accessible maps. Castle and outpost matches use live area codes and state. Batched reads and
-  bounded canvas scans reduce memory-read load during Atlas panning.
-- **Currency Exchange** — shows stock and a whole-lot fill estimate in the game's
-  **I Want / I Have** order. Empty reverse markets are supported.
-- **Loot values** — prices dropped items from poe.ninja and draws the value on the drop / its loot
-  tag, including revealing what **unidentified uniques** are. Unique variants use their base type
-  when available; thin supply is flagged with `?`. Filter by category and value floor. Optional
-  **Gear inspection** shows item level, socket count and explicit-mod count for hovered gear.
-  The Item Value tab also offers optional vendor/stash highlights, local rare gear build-fit
-  hints, and currency-relative colors. Traditional Chinese item names match English market entries.
-  Optional **Stash & Inventory Value** shows per-stack estimated value, totals and top items for
-  the visible open stash tab and backpack. Partial scans are indicated in the panel.
-- **League reward values** — prices Ritual rewards, War Spoils and War Provisions by stack total,
-  including Forgemarks and Bloodmarks through poe.ninja. Expedition monolith and Runeforge pricing
-  uses the recovered 1.0 rune layout. The **Monolith Rewards** switch controls the feature;
-  saved settings are respected. Unresolved anchors produce no recipe predictions.
-- **Expedition planner** — enable the Expedition dashboard tab before placing explosives. Search for
-  a route across runic markers, chests, remnants, Logbook caves/bosses and priced monoliths, using
-  the detected explosive count and placement geometry. Select the remnant hazards your build must
-  avoid. The overlay draws the resulting numbered suggestions and blast circles for manual placement.
-  F5 calculates a route during an eligible encounter (configurable in the Expedition tab).
-- **Battlefield advisor** — enable in Settings for experimental Conquerors placement suggestions
-  based on troop traits and enemy resistances. The overlay displays suggested front/back lanes and
-  siege reservation. Troop placement is performed manually in game.
-- **Trial of the Sekhemas** — experimental floor-route suggestions based on the room graph, rewards,
-  afflictions and observed honour. Choose Balanced, Preserve honour, Rewards or No-hit in Settings.
-  Revealed room types are labelled directly on the trial map and recommended paths distinguish
-  revealed rooms from the provisional route through unrevealed rooms. The radar labels crystals,
-  levers, trial doors, portals and 134 confirmed reward caches, and draws a terrain route to a nearby
-  crystal or lever when a complete route is available. Floor-map geometry and room data
-  were verified in a live first-floor trial; later floors and resource counters still need validation.
-- **Monster threat detection** — flags dangerous rare/magic monster mods and auras. Combine
-  multiple mod terms with `+` (all required) and commas (any alternative). The Rules tab also has
-  a visual AND/OR builder with searchable English names.
-- **Navigation** — pick any landmark, POI, or entity as a destination and the overlay draws a
-  smoothed A* route to it: on the in-game map when it's open, or as waypoints on the world ground
-  when it's closed. Multi-select (each route its own color). Auto-nav patterns (e.g. the expedition
-  encounter) re-acquire their target automatically in each new zone.
-  Optional **Campaign Auto-Radar** selects routes to exits, bosses, waypoints, checkpoints,
-  quest rewards and league mechanics by category. Configure it in the navigation widget or the
-  dashboard. F7 pauses automatic route selection for the current instance; toggle Auto-Radar to resume.
-- **Customizable icons & display rules** — per-rule icon shape/color/size/opacity, editable live in
-  the dashboard; drop your own `*.svg` into the `icons/` folder next to the exe to add or override
-  any icon. Normal and magic chest icons have optional individual styles.
-- **Auto-flask** defaults to on for normal launches. It presses the life or mana flask key below the
-  configured threshold while PoE2 is in the foreground and respects each flask's cooldown. **F8**
-  toggles it and saves your choice. Launch with `--no-input` for a read-only session.
-- **Web dashboard** (`http://localhost:7777`, or **F12** in-game) — a local control panel: a
-  searchable list of every entity/landmark you can click to navigate to, plus settings tabs (radar
-  display + icon styling, monster HP bars, atlas tracking, loot-value pricing/league, monster-mod
-  rules, auto-flask tuning). The dashboard has a persistent English/简体中文 language toggle in the
-  header. Served same-origin only; setting/navigation writes are loopback-gated.
-  Read endpoints: `GET /state`, `/entities`, `/landmarks`, `/api/icons`.
+- **地图覆盖层**：打开游戏内地图时，绘制可行走地形遮罩和实体点，并以玩家为中心投影到游戏地图上。
+- **实体雷达**：显示存活敌人（红色）、NPC、箱子、区域传送点、其他玩家以及带有小地图图标的**兴趣点（POI）**，并以环形标记突出显示。可选在怪物上方显示世界空间生命条。设置中的 **Distant entities** 可以读取休眠实体表，用于实验性显示远处的怪物、箱子和深渊标记；**Remember Abyss markers** 会在当前区域记住已观察到的深渊位置和完成状态。
+- **地形地标**：从地形瓦片数据中读取 Boss 区域、区域出口等静态特征，进入区域后即可显示，并使用社区整理的友好名称。剧情数据覆盖 Act 5–6，包含从已安装游戏提取的精确瓦片锚点、批量地形读取和实时小地图图标匹配。可选的 **Room landmarks** 使用 AreaGraph 房间几何数据发现更多剧情目标；**Community landmarks** 支持按区域配置瓦片别名和实时实体目标，并可在进入区域时自动选择。**Partial navigation routes** 会在无法完全到达时引导到最近的可达网格。静态标记会吸附到附近可行走地形，已确认的房间目标优先于装饰性候选，目标实体被发现或完成后，目标标记会同步更新。
+- **Atlas 覆盖层**：高亮地图及其内容，包括 Deadly Map Boss、Citadel、征服者城堡、可用 Recruitment Outpost 和玩家藏身处。路线从可进入的地图开始；城堡和前哨站匹配使用实时区域代码和状态。批量读取和有边界的画布扫描降低了 Atlas 平移时的内存读取开销。
+- **货币交易**：按游戏中的 **I Want / I Have** 顺序显示库存和整批成交估算，也支持反向市场为空的情况。
+- **战利品估价**：通过 poe.ninja 估算掉落物价格，并在掉落物或拾取标签上显示价值，包括识别未鉴定传奇物品的名称。传奇变体在可用时使用基础类型；供应量过少的价格会标记 `?`。可以按类别和价值下限筛选。可选的 **Gear inspection** 会显示鼠标悬停装备的物品等级、插槽数量和显式词缀数量。Item Value 页还提供商店/仓库高亮、本地传奇装备构筑适配提示以及按货币相对价值着色。繁体中文物品名称可以匹配英文市场条目。可选的 **Stash & Inventory Value** 会估算当前打开仓库页和背包中每堆物品的价值、总值以及高价值物品；部分扫描会在面板中明确标记。
+- **联赛奖励估价**：按堆叠总值估算 Ritual、War Spoils 和 War Provisions 奖励，也通过 poe.ninja 支持 Forgemarks 和 Bloodmarks。Expedition monolith 和 Runeforge 估价使用恢复出的 1.0 符文布局。**Monolith Rewards** 开关控制此功能，并会保存设置；无法确认锚点时不会生成配方预测。
+- **Expedition 规划器**：在放置炸药前启用 Expedition dashboard 页。规划器会根据检测到的炸药数量和放置几何，在符文标记、箱子、遗物、Logbook 洞穴/Boss 以及有价格的 monolith 之间搜索路线。可以选择需要避开的遗物危险；覆盖层会绘制编号建议和爆炸范围圆，供玩家手动放置。符合条件的遭遇中可以按 F5 计算路线，也可以在 Expedition 页修改快捷键。
+- **Battlefield 顾问**：在设置中启用后，根据部队特征和敌方抗性提供实验性的征服者布置建议。覆盖层显示建议的前排/后排路线和攻城预留位置，部队仍需手动在游戏中放置。
+- **Trial of the Sekhemas**：根据房间图、奖励、负面效果和已观察到的荣誉值提供实验性的楼层路线建议。设置中可以选择 Balanced、Preserve honour、Rewards 或 No-hit。已揭示房间类型会直接标注在试炼地图上，推荐路线会区分已揭示房间和未揭示房间的临时路线。雷达会标记水晶、拉杆、试炼门、传送门以及 134 个已确认的奖励箱；路线完整时，还会绘制通往附近水晶或拉杆的地形路线。楼层地图几何和房间数据已经在实机一层试炼中验证，后续楼层和资源计数仍需继续验证。
+- **怪物威胁检测**：标记危险的稀有/魔法怪物词缀和光环。多个词缀用 `+` 表示全部满足，用逗号表示任意一个满足。Rules 页还提供可搜索英文名称的可视化 AND/OR 规则编辑器。
+- **导航**：可以把任意地标、POI 或实体设为目的地，覆盖层会绘制平滑后的 A* 路线。打开游戏地图时路线显示在地图上，关闭地图时显示为地面路标。支持多选，每条路线使用独立颜色。自动导航模式会在进入新区域后重新寻找目标，例如 Expedition 遭遇。可选的 **Campaign Auto-Radar** 会按类别自动选择出口、Boss、传送点、检查点、任务奖励和联赛机制。可以在导航组件或 dashboard 中配置；F7 会暂停当前实例的自动选择，再次切换 Auto-Radar 可以恢复。
+- **可自定义图标和显示规则**：每条规则都可以单独设置图标形状、颜色、大小和透明度，并在 dashboard 中实时编辑。将自定义 `*.svg` 放入 exe 旁边的 `icons/` 文件夹即可添加或覆盖图标；普通和魔法箱子也可以使用独立样式。
+- **自动喝药**：普通启动默认开启。当 PoE2 位于前台且生命或魔力低于设定阈值时，程序会按下对应药剂键，并遵守每瓶药剂的冷却时间。按 **F8** 可以切换并保存状态；使用 `--no-input` 启动可以进入只读模式。
+- **Web dashboard**（`http://localhost:7777`，或游戏内按 **F12**）：提供本地控制面板，包括可搜索的实体/地标列表（点击即可导航）以及雷达显示、图标样式、怪物生命条、Atlas 跟踪、战利品估价/联赛、怪物词缀规则和自动喝药设置。右上角提供持久化的 English/简体中文切换按钮。服务仅使用同源访问，设置和导航写操作限制为 loopback 请求。只读接口包括：`GET /state`、`/entities`、`/landmarks`、`/api/icons`。
 
-## Download (no build required)
+## 下载（无需编译）
 
-Grab the latest **`POE2Radar-vX.Y.Z-win-x64.zip`** from the
-[Releases page](https://github.com/Sikaka/POE2Radar/releases), unzip, and run `POE2Radar.Overlay.exe`
-**as Administrator** (reading another process's memory requires it) with PoE2 already running.
-The build is self-contained — no .NET install needed.
+从 [Releases 页面](https://github.com/Sikaka/POE2Radar/releases) 下载最新的 **`POE2Radar-vX.Y.Z-win-x64.zip`**，解压后，在 PoE2 已运行的情况下以**管理员身份**启动 `POE2Radar.Overlay.exe`。发布包是自包含版本，不需要单独安装 .NET。
 
-Notes:
-- Windows SmartScreen may warn about an unsigned exe (expected for a community tool) — "More info →
-  Run anyway".
-- Antivirus may flag it because it reads game memory and (optionally) sends keystrokes; that's
-  inherent to what the tool does.
+注意：
 
-## Build from source
+- Windows SmartScreen 可能会提示 exe 未签名（社区工具的正常情况），选择“更多信息 → 仍要运行”即可。
+- 杀毒软件可能会因为程序读取游戏内存以及（可选）发送按键而报警，这是该工具功能本身带来的结果。
 
-Requires the **.NET 10 SDK**, Windows x64.
+## 从源码编译
 
-```
+要求：**.NET 10 SDK**、Windows x64。
+
+```text
 dotnet build POE2Radar.slnx
-# launch with PoE2 already running and you in a zone:
+# 在 PoE2 已运行且角色已进入区域时启动：
 src\POE2Radar.Overlay\bin\Debug\net10.0-windows\POE2Radar.Overlay.exe
 ```
 
-Reading another process generally requires running the overlay **as Administrator**.
+读取其他进程通常需要以**管理员身份**运行覆盖层。
 
-To **exit**: right-click the **POE2Radar system-tray icon → Exit**, or press **F9** (or close the
-console window).
+退出方式：右键点击 **POE2Radar 系统托盘图标 → Exit**，或者按 **F9**（也可以关闭控制台窗口）。
 
-Hotkeys: **F8** toggles auto-flask; **F9** quits; **F12** opens the web dashboard; **F6** routes to
-the nearest landmark/POI and **F7** clears routes; **F10** (with the Atlas open) inspects the
-hovered tile and sets a route start/end. All other settings live in the dashboard (no calibration
-hotkeys, to avoid accidental presses).
+快捷键：**F8** 切换自动喝药；**F9** 退出；**F12** 打开 Web dashboard；**F6** 导航到最近的地标/POI；**F7** 清除路线；打开 Atlas 后按 **F10** 检查鼠标所在瓦片并设置路线起点/终点。其他设置都在 dashboard 中完成，没有校准快捷键，以避免误触。
 
-## Architecture
+## 架构
 
-Three projects:
+项目包含三个工程：
 
-- `src/POE2Radar.Core` — memory plumbing (`OpenProcess` + `ReadProcessMemory`), the PoE2 offset
-  table (`Game/Poe2Offsets.cs`), and the live read layer (`Game/Poe2Live.cs`).
-- `src/POE2Radar.Overlay` — the radar `.exe`: attaches, AOB-resolves the game roots, runs the tick
-  loop, renders the Direct2D overlay, serves the API, and handles auto-flask input.
-- `src/POE2Radar.Research` — dev-time offset discovery/validation tools (AOB scan, HP value-scan,
-  entity/tile/UI probes, an area-change watcher). Never linked into the overlay binary.
+- `src/POE2Radar.Core`：内存访问基础设施（`OpenProcess` + `ReadProcessMemory`）、PoE2 偏移表（`Game/Poe2Offsets.cs`）以及实时读取层（`Game/Poe2Live.cs`）。
+- `src/POE2Radar.Overlay`：雷达 `.exe`，负责附加进程、通过 AOB 定位游戏根对象、运行 tick 循环、使用 Direct2D 绘制覆盖层、提供 API 以及处理自动喝药输入。
+- `src/POE2Radar.Research`：开发阶段的偏移发现和验证工具，包括 AOB 扫描、生命值扫描、实体/瓦片/UI 探针和区域变化监视器，不会链接进覆盖层二进制文件。
 
-## Offsets & patches
+## 偏移与游戏补丁
 
-See the [patch notes](docs/poe2-1.0-recovery.md) for Steam build `27464856`, including live
-Atlas, exchange and hover checks, plus the original launch recovery procedure.
+Steam build `27464856` 的验证记录见[补丁恢复说明](docs/poe2-1.0-recovery.md)，其中包含 Atlas、交易和悬停读取检查，以及最初的启动恢复流程。
 
-PoE2 memory offsets drift with game patches. Validated offsets live in `Game/Poe2Offsets.cs`
-(each marked `✓` when confirmed live). After a patch that breaks reads, use the `POE2Radar.Research`
-probes to re-discover them. There is no live oracle for PoE2, so validation is value-scan / manual.
+PoE2 更新后内存偏移可能发生变化。已验证的偏移保存在 `Game/Poe2Offsets.cs` 中，并用 `✓` 标记。补丁导致读取失效时，请使用 `POE2Radar.Research` 中的探针重新发现偏移。项目没有实时 oracle，验证依赖数值扫描和人工检查。
 
-## Credits
+## 致谢
 
-Memory-layout research and the AOB approach draw heavily on the open-source **GameHelper2** project
-(its `GameOffsets` were the starting reference for PoE2's struct shapes). GameHelper2 is not
-redistributed here; only independently re-validated offset values are recorded in this repo.
+内存布局研究和 AOB 方法大量参考了开源项目 **GameHelper2**；PoE2 结构体形状最初也以其 `GameOffsets` 为参考。项目没有重新分发 GameHelper2，只记录了在本仓库中独立重新验证过的偏移值。
 
-The 1.0 campaign tile additions draw on [mooltik's poe2-helper](https://github.com/mooltik/poe2-helper)
-(MIT). The [external-tool review](docs/external-tool-review-2026-12-20.md) records catalog sources,
-release verification, coverage gaps and follow-up research.
+1.0 剧情瓦片补充数据来自 [mooltik/poe2-helper](https://github.com/mooltik/poe2-helper)（MIT）。[外部工具评审](docs/external-tool-review-2026-12-20.md)记录了目录来源、发布版本验证、覆盖范围缺口和后续研究方向。
 
-The [local campaign data pipeline](docs/campaign-data-pipeline.md) documents extraction from the
-installed game, exact terrain anchors, generated POIs and regeneration after a client patch.
+[本地剧情数据流水线](docs/campaign-data-pipeline.md)说明了如何从已安装的游戏中提取数据、生成精确地形锚点和 POI，以及如何在客户端补丁后重新生成数据。
 
-Community contributions include davidgao93's [Expedition planner](https://github.com/Sikaka/POE2Radar/pull/27),
-[Atlas performance, shrine, Expedition and stash valuation improvements](https://github.com/Sikaka/POE2Radar/pull/30),
-Sunkyoku's [radar target catalog](https://github.com/Sikaka/POE2Radar/pull/15),
-[mod rule builder](https://github.com/Sikaka/POE2Radar/pull/16) and [item highlights](https://github.com/Sikaka/POE2Radar/pull/17),
-and xmrea / shanhq96's [Abyss, pricing and rare gear improvements](https://github.com/Sikaka/POE2Radar/pull/25).
+社区贡献包括 davidgao93 的 [Expedition planner](https://github.com/Sikaka/POE2Radar/pull/27)、[Atlas 性能、shrine、Expedition 和仓库估价改进](https://github.com/Sikaka/POE2Radar/pull/30)、Sunkyoku 的 [radar target catalog](https://github.com/Sikaka/POE2Radar/pull/15)、[mod rule builder](https://github.com/Sikaka/POE2Radar/pull/16) 和 [item highlights](https://github.com/Sikaka/POE2Radar/pull/17)，以及 xmrea / shanhq96 的 [Abyss、估价和稀有装备改进](https://github.com/Sikaka/POE2Radar/pull/25)。
 
-## License
+## 许可证
 
-MIT — see [LICENSE](LICENSE).
+MIT，详见 [LICENSE](LICENSE)。
