@@ -1,52 +1,71 @@
-name: release
 
-# Cut a release by pushing a version tag, e.g.:
-#   git tag v0.1.0 && git push origin v0.1.0
-# This builds a self-contained single-file Windows x64 exe and attaches it to a GitHub Release.
+name: Windows Build & Release
 
 on:
   push:
-    tags: ["v*"]
-  workflow_dispatch: {}   # allow manual runs from the Actions tab
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch: {}
 
 permissions:
-  contents: write          # needed to create the Release
+  contents: write
 
 jobs:
   build:
     runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - uses: actions/setup-dotnet@v4
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
 
-      - name: Publish self-contained single-file overlay
+      - name: Set build version
         shell: pwsh
         run: |
-          # Derive the baked-in assembly version straight from the tag (v0.8.1 -> 0.8.1) so the
-          # binary can never disagree with the release it ships in, regardless of the csproj value.
-          $ver = "${{ github.ref_name }}".TrimStart('v')
+          if ("${{ github.ref }}".StartsWith("refs/tags/v")) {
+            $ver = "${{ github.ref_name }}".TrimStart('v')
+          } else {
+            $ver = "0.0.0-ci.${{ github.run_number }}"
+          }
+          "BUILD_VERSION=$ver" >> $env:GITHUB_ENV
+
+      - name: Publish Windows x64
+        shell: pwsh
+        run: |
           dotnet publish src/POE2Radar.Overlay/POE2Radar.Overlay.csproj `
             -c Release -r win-x64 --self-contained true `
             -p:PublishSingleFile=true `
             -p:IncludeNativeLibrariesForSelfExtract=true `
             -p:EnableCompressionInSingleFile=true `
-            -p:Version=$ver `
+            -p:Version=${{ env.BUILD_VERSION }} `
             -p:DebugType=none -p:DebugSymbols=false `
             -p:Deterministic=true -p:ContinuousIntegrationBuild=true `
             -o publish
+
           Remove-Item publish/*.pdb -Force -ErrorAction SilentlyContinue
 
       - name: Package
         shell: pwsh
         run: |
-          $tag = "${{ github.ref_name }}"
           Copy-Item README.md, LICENSE publish/
-          Compress-Archive -LiteralPath publish/POE2Radar.Overlay.exe,publish/README.md,publish/LICENSE -DestinationPath "POE2Radar-$tag-win-x64.zip" -Force
+          $zip = "POE2Radar-${{ env.BUILD_VERSION }}-win-x64.zip"
+          Compress-Archive -Path publish/* -DestinationPath $zip -Force
 
-      - name: Create / update GitHub Release
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: POE2Radar-Windows-x64
+          path: POE2Radar-*-win-x64.zip
+          retention-days: 30
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: POE2Radar-*-win-x64.zip
